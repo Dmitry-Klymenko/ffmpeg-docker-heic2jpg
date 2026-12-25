@@ -103,4 +103,24 @@ docker run --rm --entrypoint ffmpeg \
 
 ## License
 
-[Apache License 2.0](LICENSE)
+The original code and documentation in this repository are available under the [MIT License](LICENSE). Previously distributed versions retain their original licence terms.
+
+### Third-party software
+
+This project packages and uses the following independent open-source tools. Their own licences and copyright notices apply; the MIT licence does not relicense them or the complete container image.
+
+| Component | Purpose | Licence information |
+| --- | --- | --- |
+| [FFmpeg](https://ffmpeg.org/) | Image decoding, JPEG encoding and validation | [LGPL/GPL depending on build configuration](https://ffmpeg.org/legal.html) |
+| [ExifTool](https://exiftool.org/) | Metadata extraction and copying | [Same terms as Perl (Artistic License or GPL)](https://exiftool.org/) |
+| [Alpine Linux](https://alpinelinux.org/) | Container base operating system | [Individual package licences](https://pkgs.alpinelinux.org/packages) |
+| [BusyBox](https://busybox.net/) | Shell and base utilities | [GPL-2.0](https://busybox.net/license.html) |
+| [GNU Coreutils](https://www.gnu.org/software/coreutils/) | File and process utilities | GPL-3.0-or-later |
+| [GNU Findutils](https://www.gnu.org/software/findutils/) | Recursive file discovery | GPL-3.0-or-later |
+| [GNU Grep](https://www.gnu.org/software/grep/) | Filename filtering | GPL-3.0-or-later |
+
+Additional libraries and transitive dependencies retain their respective licences. Exact package versions and licence declarations depend on the image build. Inspect them with `apk info -v`, `apk info -L` (installed files), `apk info -a` (package details) and `ffmpeg -L` (FFmpeg licence).
+
+Redistributors of the container image must comply with applicable third-party licence obligations, including corresponding source availability where required. This list is an acknowledgement, not a complete dependency inventory or a substitute for those obligations.
+
+Thanks to the maintainers and contributors of these projects.
