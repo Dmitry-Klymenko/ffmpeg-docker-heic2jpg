@@ -17,7 +17,7 @@ esac
 case "$ext" in
     *[!a-zA-Z0-9]*) echo "OUTPUT_EXT must be an extension without a dot" >&2; exit 1 ;;
 esac
-if printf '\n' | grep -Ei -- "$mask" >/dev/null; then
+if printf '\0' | grep -Eiz -- "$mask" >/dev/null; then
     :
 elif [ "$?" -ne 1 ]; then
     exit 1
@@ -39,8 +39,15 @@ skipped=0
 failed=0
 while IFS= read -r -d '' input; do
     # grep -z applies the regex to the complete path, including embedded newlines.
-    if ! printf '%s\0' "${input#./}" | grep -Eiz -- "$mask" >/dev/null; then
-        continue
+    if printf '%s\0' "${input#./}" | grep -Eiz -- "$mask" >/dev/null; then
+        :
+    else
+        rc=$?
+        if [ "$rc" -eq 1 ]; then
+            continue
+        fi
+        echo "Filename filter failed: $input" >&2
+        exit "$rc"
     fi
 
     relative=${input#./}

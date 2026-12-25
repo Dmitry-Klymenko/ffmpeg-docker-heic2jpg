@@ -25,7 +25,7 @@ Build and publish from a Docker Buildx-enabled workstation:
 
 ```sh
 docker login
-docker buildx build --platform linux/amd64,linux/arm64 -t dmitryklymenko/ffmpeg-docker-heic2jpg:latest --push .
+docker buildx build --pull --no-cache --platform linux/amd64,linux/arm64 -t dmitryklymenko/ffmpeg-docker-heic2jpg:latest --push .
 ```
 
 On Synology, pull before the next scheduled conversion:
@@ -35,3 +35,7 @@ sudo docker pull dmitryklymenko/ffmpeg-docker-heic2jpg:latest
 ```
 
 Mount `/input` read-only (`:ro`) and `/output` writable. Use `--user UID:GID` if the mounted directories permit that identity to read and write.
+
+## Stable dependencies
+
+The image follows the latest stable Alpine release and its packaged FFmpeg. It does not use Alpine edge or FFmpeg development snapshots. Rebuild with `--pull --no-cache` to refresh dependencies. Existing images do not update automatically.
