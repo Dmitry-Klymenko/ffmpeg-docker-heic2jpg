@@ -8,13 +8,10 @@ LABEL org.opencontainers.image.title="Batch HEIC to JPG Converter" \
 
 RUN apk add --no-cache coreutils findutils grep exiftool ffmpeg
 RUN ffmpeg -version && grep --version && mv --version && \
-    printf 'test.HEIC\0' | grep -Eiz '\.heic
-COPY --chmod=755 entrypoint.sh /entrypoint.sh
+    printf 'test.HEIC\0' | grep -Eiz '\.heic$' >/dev/null
 
-VOLUME ["/input", "/output"]
-ENTRYPOINT ["/entrypoint.sh"]
- >/dev/null
 COPY --chmod=755 entrypoint.sh /entrypoint.sh
+RUN /bin/sh -n /entrypoint.sh
 
 VOLUME ["/input", "/output"]
 ENTRYPOINT ["/entrypoint.sh"]
