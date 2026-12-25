@@ -5,6 +5,11 @@ path=${INPUT_PATH:-}
 mask=${INPUT_REGEX:-\.(heic|heif)$}
 ext=${OUTPUT_EXT:-jpg}
 priority=${PROCESS_NICE:-10}
+quality=${JPEG_QUALITY:-2}
+case "$quality" in
+    [1-9]|[12][0-9]|3[01]) ;;
+    *) echo "JPEG_QUALITY must be 1-31" >&2; exit 1 ;;
+esac
 
 case "/$path/" in
     */../*) echo "INPUT_PATH must stay within /input" >&2; exit 1 ;;
@@ -28,6 +33,7 @@ trap 'exit 143' TERM
 
 find "./$path" -type f -print0 | sort -z > "$inputs" || exit 1
 
+metadata_warnings=0
 processed=0
 skipped=0
 failed=0
@@ -45,7 +51,7 @@ while IFS= read -r -d '' input; do
         continue
     fi
 
-    directory=$(dirname -- "$output")
+    directory=${output%/*}
     if ! mkdir -p -- "$directory" ||
         ! staging=$(mktemp -d "$directory/.heic2jpg.XXXXXX"); then
         echo "Cannot stage output: $output" >&2
@@ -55,13 +61,17 @@ while IFS= read -r -d '' input; do
     staged="$staging/image.$ext"
 
     if nice -n "$priority" ffmpeg -nostdin -n -hide_banner -loglevel error -xerror \
-        -i "$input" -frames:v 1 "$@" "$staged" </dev/null && [ -s "$staged" ]; then
+        -i "$input" -frames:v 1 -q:v "$quality" "$@" "$staged" </dev/null && [ -s "$staged" ]; then
         if ! nice -n "$priority" exiftool -overwrite_original -TagsFromFile "$input" \
-            '-all:all>all:all' "$staged" </dev/null; then
+            '-EXIF:DateTimeOriginal' '-EXIF:CreateDate' '-EXIF:ModifyDate' '-EXIF:OffsetTime*' '-EXIF:SubSecTime*' '-GPS:all' '-EXIF:Make' '-EXIF:Model' '-EXIF:LensModel' '-EXIF:ExposureTime' '-EXIF:FNumber' '-EXIF:ISO' '-EXIF:FocalLength' '-XMP:Title' '-XMP:Description' '-XMP:Subject' '-Orientation#=1' "$staged" </dev/null; then
+            metadata_warnings=$((metadata_warnings + 1))
             echo "Warning: Could not copy metadata from $input" >&2
         fi
 
-        if touch -r "$input" -- "$staged" && mv --update=none -T -- "$staged" "$output"; then
+        if ! ffmpeg -nostdin -hide_banner -loglevel error -xerror -i "$staged" -f null - </dev/null; then
+            echo "Output validation failed: $output" >&2
+            failed=$((failed + 1))
+        elif touch -r "$input" -- "$staged" && mv --update=none -T -- "$staged" "$output"; then
             if [ -e "$staged" ]; then
                 echo "File already exists, skipping: $output"
                 skipped=$((skipped + 1))
@@ -81,5 +91,5 @@ while IFS= read -r -d '' input; do
     staging=
 done < "$inputs"
 
-echo "Finished. Total images: $((processed + skipped + failed)). Processed: $processed. Skipped files: $skipped. Failed: $failed"
+echo "Finished. Total images: $((processed + skipped + failed)). Processed: $processed. Skipped files: $skipped. Failed: $failed. Metadata warnings: $metadata_warnings"
 [ "$failed" -eq 0 ]
